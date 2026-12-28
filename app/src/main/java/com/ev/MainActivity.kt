@@ -175,12 +175,12 @@ class MainActivity : Activity() {
         card("Gemini API key", "Your key is encrypted on this phone with the Android Keystore and never sent anywhere except Google Gemini.") {
             val key = field(if (config.hasKey) "Type a new key to replace it" else "Your Gemini API key", true).also { keyField = it }
             val actions = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
-            actions.addView(actionButton("Save key") {
+            actions.addView(makeActionButton("Save key") {
                 if (key.text.isNotBlank()) { config.apiKey = key.text.toString(); key.text.clear(); Toast.makeText(this@MainActivity, "Key saved", Toast.LENGTH_SHORT).show(); build() }
                 else Toast.makeText(this@MainActivity, "Paste a key first", Toast.LENGTH_SHORT).show()
             }, LinearLayout.LayoutParams(0, -2, 1f))
             if (config.hasKey) {
-                actions.addView(actionButton("Clear key", false) {
+                actions.addView(makeActionButton("Clear key", false) {
                     dialog("Remove the saved API key?").setPositiveButton("Remove") { _, _ ->
                         config.apiKey = ""; build()
                     }.setNegativeButton("Keep", null).show()
@@ -293,7 +293,7 @@ class MainActivity : Activity() {
             }
             val choices = bl.installed().filter { it.second !in blocked }
             if (choices.isNotEmpty()) {
-                item(spinner(choices.map { it.first }, 0) {})
+                spinner(choices.map { it.first }, 0) {}
                 actionButton("Block selected app") { bl.add(choices[spinnerPos()].second); build() }
             }
             val pkg = field("Or type a package name, e.g. com.example.app", false)
@@ -336,7 +336,7 @@ class MainActivity : Activity() {
         }
 
         card("How it works") {
-            item(spinner(Config.MODELS, Config.MODELS.indexOf(config.model).coerceAtLeast(0)) { config.model = Config.MODELS[it] })
+            spinner(Config.MODELS, Config.MODELS.indexOf(config.model).coerceAtLeast(0)) { config.model = Config.MODELS[it] }
             switchRow("Talk back", config.speak) { config.speak = it }
             switchRow("Show the stopwatch", config.showClock) { config.showClock = it }
             switchRow("Old way: one screenshot, one action", config.oldWay) { config.oldWay = it }
@@ -387,15 +387,15 @@ class MainActivity : Activity() {
         if (secret) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         item(this)
     }
-    private fun LinearLayout.actionButton(text: String, primary: Boolean = true, go: () -> Unit) = Button(this@MainActivity).apply {
+    private fun makeActionButton(text: String, primary: Boolean = true, go: () -> Unit) = Button(this).apply {
         val c = Themes.current()
         this.text = text; isAllCaps = false; textSize = 15f; typeface = Typeface.DEFAULT_BOLD
         setTextColor(if (primary) c.onAccent else c.accent)
         background = rounded(if (primary) c.accent else Color.TRANSPARENT, 12 * dp, px(1), if (primary) c.accent else c.outline)
         setPadding(px(14), px(10), px(14), px(10))
         setOnClickListener { go() }
-        item(this)
     }
+    private fun LinearLayout.actionButton(text: String, primary: Boolean = true, go: () -> Unit) = item(makeActionButton(text, primary, go))
     private fun pill(text: String, primary: Boolean = false, go: () -> Unit) = TextView(this).apply {
         val c = Themes.current()
         this.text = text; textSize = 13f; typeface = Typeface.DEFAULT_BOLD
