@@ -34,7 +34,9 @@ Short commands and app skills stay entirely on-device; everything else is handle
 
 ## Install and setup
 
-Download `app-demo.apk` from the [0.1 release](https://github.com/daoriginalblint-hash/E.V/releases/tag/0.1), or build it yourself below.
+Download `app-demo.apk` from the [latest release](https://github.com/daoriginalblint-hash/E.V/releases/latest), or build it yourself below.
+
+> **Warning:** E.V asks for privileged permissions — Accessibility (screen reading and taps) and Notification Listener — and is signed with a debug key in the demo build. Google Play Protect may block the install or automatically turn these permissions off. If that happens, you may need to disable Play Protect scanning (Play Store → Profile → Play Protect → Settings) temporarily to install and keep E.V working. Only do this for an APK you built yourself or downloaded from this repository, and re-enable scanning once you're done.
 
 1. Allow microphone access.
 2. Enable E.V under Settings → Accessibility → Installed apps (screen control).
