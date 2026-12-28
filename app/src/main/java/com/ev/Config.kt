@@ -25,6 +25,11 @@ class Config(ctx: Context) {
         get() = p.getBoolean("skills", true)
         set(v) = p.edit().putBoolean("skills", v).apply()
 
+    /** Palette for the settings screen and the overlay; "system" follows light/dark mode. */
+    var theme: String
+        get() = p.getString("theme", "midnight")!!.takeIf { it == Themes.SYSTEM || Themes.ALL.any { t -> t.id == it } } ?: "midnight"
+        set(v) = p.edit().putString("theme", v).apply()
+
     /** Keep listening with the screen off, so "unlock the phone" works. */
     var always: Boolean
         get() = p.getBoolean("always", false)

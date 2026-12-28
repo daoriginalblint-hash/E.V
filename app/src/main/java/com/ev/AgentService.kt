@@ -51,12 +51,18 @@ class AgentService : AccessibilityService() {
     private var appsChanged: BroadcastReceiver? = null
     private var screenChanged: BroadcastReceiver? = null
 
-    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (::overlay.isInitialized) overlay.turned() }
+    override fun onConfigurationChanged(c: android.content.res.Configuration) {
+        super.onConfigurationChanged(c)
+        if (::overlay.isInitialized) { Themes.load(this); overlay.refreshTheme(); overlay.turned() }
+    }
+
+    /** Called from Settings when the user picks a different theme. */
+    fun refreshTheme() { Themes.load(this); if (::overlay.isInitialized) overlay.refreshTheme() }
 
     override fun onServiceConnected() {
         val bl = Blocklist(this)
         Blocklist.me = bl; Guard.blocklist = bl; Guard.service = this
-        config = Config(this); Skills.on = config.skills; watch = Stopwatch(this); eyes = Eyes(this)
+        config = Config(this); Themes.load(this); Skills.on = config.skills; watch = Stopwatch(this); eyes = Eyes(this)
         overlay = Overlay(this, onPill = { if (mouth.talking) mouth.stop() else togglePill() }, onAnswer = { agent.answer(it) }, onOutsideTouch = {
             // A real finger on the screen always wins.
             if (agent.running && SystemClock.uptimeMillis() > hands.busyUntil) { agent.stop("touched the screen"); mouth.stop() }

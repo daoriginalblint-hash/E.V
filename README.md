@@ -14,7 +14,8 @@ Package: `com.ev` · Android 11+ (minSdk 30, targetSdk 35) · Kotlin, no third-p
 - **Memory and learning** — records how a task was done and reuses the steps on later runs.
 - **Keyword macros** — define a phrase such as `morning routine | check the weather`, then say the keyword to replay the learned steps without a Gemini call and hear the result.
 - **Scheduled tasks** — phrases like "every day at 8 check the weather" or "in 10 minutes take a screenshot" fire through `AlarmManager`. The first run learns the steps with Gemini; later runs replay them without a model call and can send the result to yourself on WhatsApp.
-- **Settings** — Gemini model, API key, app skills, macros, schedules, blocked apps, memory, voice training, and behavior toggles.
+- **Settings** — organized into four tabs (Setup, Automations, Privacy, Settings) with a setup checklist and a theme picker. Includes Gemini model, API key, app skills, macros, schedules, blocked apps, memory, voice training, and behavior toggles.
+- **Themes** — seven palettes (Midnight, Daylight, Pure black, Sunset, Forest, Lavender, Ocean) plus System (auto), applied to the settings screen and the on-screen status strip, trail, target ring, and Yes/No buttons. The pointer is a small red dot.
 
 ## How it works
 

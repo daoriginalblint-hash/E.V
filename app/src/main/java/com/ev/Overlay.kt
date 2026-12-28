@@ -29,25 +29,34 @@ class Overlay(
     private val s: AccessibilityService, private val onPill: () -> Unit,
     private val onAnswer: (Boolean) -> Unit, private val onOutsideTouch: () -> Unit,
 ) {
-    enum class Mood(val color: Int) { OFF(0xFF64748B.toInt()), LISTENING(CYAN), THINKING(0xFFFACC15.toInt()), WORKING(LIME) }
+    enum class Mood {
+        OFF, LISTENING, THINKING, WORKING;
+        val color get() = with(Themes.current()) {
+            when (this@Mood) {
+                OFF -> muted
+                LISTENING -> accent
+                THINKING -> warn
+                WORKING -> success
+            }
+        }
+    }
 
     private val ui = Handler(Looper.getMainLooper())
     private val wm = s.getSystemService(WindowManager::class.java)
     private val dp = s.resources.displayMetrics.density
     private val canvas = PointerView(s)
     private val words = label(15f, Color.WHITE)
-    private val clock = label(15f, CYAN).apply { typeface = Typeface.MONOSPACE; setPadding(px(10), 0, 0, 0) }
+    private val clock = label(15f, Themes.current().stripAccent).apply { typeface = Typeface.MONOSPACE; setPadding(px(10), 0, 0, 0) }
     /** The only part that can be touched. It sits between the phone's own navigation buttons, where no app has anything. */
     private val dot = Dot(s)
     /** What was heard and done. Only to be read: every touch goes straight through to the app below, and it fades away. */
     private val strip = LinearLayout(s).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(px(14), px(6), px(14), px(6))
-        background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(0x730B0F14) }
         addView(words); addView(clock); alpha = 0f
     }
     /** Yes and No are on the screen only while there is a question. */
-    private val answer = LinearLayout(s).apply { addView(button("Yes", true)); addView(button("No", false)); visibility = View.GONE }
+    private val answer = LinearLayout(s).apply { visibility = View.GONE }
     private val fade = Runnable { strip.animate().alpha(0f).setDuration(350).start() }
     private var atTop = false
     private var low = false
@@ -59,6 +68,7 @@ class Overlay(
         PixelFormat.TRANSLUCENT).apply { layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
 
     fun show() {
+        refreshTheme()
         wm.addView(canvas, place(-1, -1, false))
         words.maxWidth = (s.resources.displayMetrics.widthPixels * .74f).toInt()
         wm.addView(strip, place(-2, -2, false).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = navBar() + px(6) })
@@ -74,6 +84,17 @@ class Overlay(
         wm.addView(dot, place(px(44), h, true).apply { gravity = Gravity.BOTTOM or Gravity.START; x = (s.resources.displayMetrics.widthPixels * .36f).toInt() - px(22); y = 0 })
         say("Tap the dot to talk", Mood.OFF)
     }
+
+    /** Applies the selected theme to the overlay while the service is running. */
+    fun refreshTheme() { ui.post {
+        val t = Themes.current()
+        words.setTextColor(t.stripText)
+        clock.setTextColor(t.stripAccent)
+        strip.background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(t.stripBg) }
+        answer.removeAllViews()
+        answer.addView(button("Yes", true)); answer.addView(button("No", false))
+        dot.invalidate(); canvas.invalidate()
+    } }
 
     fun remove() { for (v in listOf(canvas, strip, answer, dot)) runCatching { wm.removeView(v) } }
 
@@ -137,10 +158,11 @@ class Overlay(
     private fun label(size: Float, c: Int) = TextView(s).apply { textSize = size; setTextColor(c); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
         setShadowLayer(2f, 0f, 1f, 0xCC000000.toInt()) }
     private fun button(t: String, v: Boolean) = TextView(s).apply {
+        val th = Themes.current()
         text = t; textSize = 16f
-        setTextColor(if (v) 0xFF0B0F14.toInt() else Color.WHITE)
+        setTextColor(if (v) th.yesText else th.noText)
         setPadding(px(18), px(10), px(18), px(10))
-        background = GradientDrawable().apply { cornerRadius = 20 * dp; setColor(if (v) LIME else 0xFF334155.toInt()) }
+        background = GradientDrawable().apply { cornerRadius = 20 * dp; setColor(if (v) th.yesBg else th.noBg) }
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = px(8) }
         setOnClickListener { onAnswer(v) }
     }
@@ -164,7 +186,6 @@ class Overlay(
         private var ring: RectF? = null; private var ringAt = 0L
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-        private val arrow = Path().apply { moveTo(0f, 0f); lineTo(0f, 25f); lineTo(6.5f, 19f); lineTo(11f, 28.5f); lineTo(15.5f, 26.5f); lineTo(11.2f, 17.4f); lineTo(19.5f, 17f); close() }
 
         @Synchronized fun flyTo(x: Float, y: Float, press: Boolean): Long {
             val now = SystemClock.uptimeMillis()
@@ -186,6 +207,7 @@ class Overlay(
 
         @Synchronized override fun onDraw(canvas: Canvas) {
             val now = SystemClock.uptimeMillis()
+            val t = Themes.current()
             var more = false
             line?.let { p ->
                 val age = now - lineStart
@@ -193,7 +215,7 @@ class Overlay(
                     val m = PathMeasure(p, false); val part = Path()
                     m.getSegment(0f, m.length * (age.toFloat() / lineMs).coerceAtMost(1f), part, true)
                     val fade = 1f - (age - lineMs).coerceAtLeast(0) / 350f
-                    stroke.color = CYAN
+                    stroke.color = t.pointer
                     stroke.strokeWidth = 14 * dp; stroke.alpha = (60 * fade).toInt(); canvas.drawPath(part, stroke)
                     stroke.strokeWidth = 4 * dp; stroke.alpha = (255 * fade).toInt(); canvas.drawPath(part, stroke)
                     more = true
@@ -203,7 +225,7 @@ class Overlay(
                 val age = now - ringAt
                 if (age < 9000) {
                     val grow = (1 - (age / 260f).coerceAtMost(1f)) * 40 * dp
-                    stroke.strokeWidth = 5 * dp; stroke.color = LIME
+                    stroke.strokeWidth = 5 * dp; stroke.color = t.highlight
                     canvas.drawRoundRect(r.left - grow, r.top - grow, r.right + grow, r.bottom + grow, 18 * dp, 18 * dp, stroke)
                     more = true
                 } else ring = null
@@ -213,13 +235,16 @@ class Overlay(
                 val since = now - start - dur
                 if (pressed && since in 0..380) {
                     val k = since / 380f
-                    stroke.strokeWidth = 3 * dp; stroke.color = CYAN; stroke.alpha = ((1 - k) * 255).toInt()
-                    canvas.drawCircle(x, y, (8 + 30 * k) * dp, stroke)
+                    stroke.strokeWidth = 3 * dp; stroke.color = CURSOR; stroke.alpha = ((1 - k) * 255).toInt()
+                    canvas.drawCircle(x, y, (6 + 22 * k) * dp, stroke)
                 }
-                canvas.save(); canvas.translate(x, y); canvas.scale(dp * 1.25f, dp * 1.25f)
-                fill.color = CYAN; fill.setShadowLayer(8f, 0f, 2f, 0xAA000000.toInt()); canvas.drawPath(arrow, fill); fill.clearShadowLayer()
-                stroke.strokeWidth = 1.6f; stroke.color = Color.WHITE; canvas.drawPath(arrow, stroke)
-                canvas.restore()
+                val r = 5.5f * dp
+                fill.color = CURSOR
+                fill.setShadowLayer(6f, 0f, 1f, 0xAA000000.toInt())
+                canvas.drawCircle(x, y, r, fill)
+                fill.clearShadowLayer()
+                stroke.strokeWidth = 1.2f * dp; stroke.color = Color.WHITE; stroke.alpha = 235
+                canvas.drawCircle(x, y, r, stroke); stroke.alpha = 255
                 more = true
             }
             if (more) postInvalidateOnAnimation()
@@ -227,7 +252,7 @@ class Overlay(
     }
 
     companion object {
-        const val CYAN = 0xFF22D3EE.toInt()
-        const val LIME = 0xFFA3E635.toInt()
+        /** Small red dot that marks where E.V is pointing. */
+        const val CURSOR = 0xFFEF4444.toInt()
     }
 }
