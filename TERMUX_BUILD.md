@@ -38,5 +38,5 @@ If installing directly on the same phone without a computer, copy the APK to sha
 
 ```sh
 adb install app/build/outputs/apk/demo/app-demo.apk
-adb shell am broadcast -n com.forkedlab.ev/.TestReceiver --es say "'open the calculator'"
+adb shell am broadcast -n com.ev/.TestReceiver --es say "'open the calculator'"
 ```

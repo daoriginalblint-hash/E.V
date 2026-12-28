@@ -36,7 +36,7 @@
         <receiver android:name=".ScheduleReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="com.forkedlab.ev.SCHEDULE" />
+                <action android:name="com.ev.SCHEDULE" />
             </intent-filter>
         </receiver>
         <service

@@ -4,8 +4,8 @@ Android voice agent, single `:app` Kotlin module (minSdk 30, compileSdk 35, AGP 
 
 ## Layout
 - `AGENTS.md`, `README.md`, `TERMUX_BUILD.md`, `gradlew`, `app/` — one flat Gradle project root; no nested project folder.
-- `app/src/main/java/com/forkedlab/e.v/` — Android runtime: `AgentService` (entrypoint), `MainActivity` (settings UI), `Agent`, `Phone`, `Eyes`, `Hands`, `Brain`, `Prompts`, `Vault`, `MacroStore`, `Scheduler`.
-- `app/src/main/java/com/forkedlab/e.v/core/` — pure JVM logic (commands, skills, schedule, macros, protocol, risk, screen model); unit-tested.
+- `app/src/main/java/com/ev/` — Android runtime: `AgentService` (entrypoint), `MainActivity` (settings UI), `Agent`, `Phone`, `Eyes`, `Hands`, `Brain`, `Prompts`, `Vault`, `MacroStore`, `Scheduler`.
+- `app/src/main/java/com/ev/core/` — pure JVM logic (commands, skills, schedule, macros, protocol, risk, screen model); unit-tested.
 - `app/src/debug/java/…/TestReceiver.kt` — adb test hooks; `app/src/test/java/…` — JUnit 4 tests.
 - `app/build/outputs/apk/demo/app-demo.apk` — built APK to install on the phone.
 
@@ -17,8 +17,8 @@ Android voice agent, single `:app` Kotlin module (minSdk 30, compileSdk 35, AGP 
 
 ## On-device testing (demo/debug only)
 - `TestReceiver` is exported with `android.permission.DUMP`, so only `adb shell` can call it; `AgentService` (accessibility service) must be enabled and a Gemini API key saved in the app for model calls.
-- `adb shell am broadcast -n com.forkedlab.ev/.TestReceiver --es say "'open the calculator'"` types a command through the same path as speech, skipping pause detection.
-- Other extras in `app/src/debug/java/com/forkedlab/e.v/TestReceiver.kt`: `--es look` (writes `screen.txt` in app external files), `--es lines "A ;; B"` (script), `--es note "Anna|Are you coming?"`, `--es model <name>` (must be in `Config.MODELS`), `--es drop <prefix>`, `--es apps`, `--es teach`, `--es fresh`, `--es mic`, `--es macro <keyword>` (runs a saved keyword macro), `--es fire <id>` (triggers a schedule); boolean flags (`dry`, `always`, `oldWay`, `speak`, `maybe`) need `--ez` (e.g. `--ez dry true`), since the receiver checks `hasExtra` and reads `getBooleanExtra`.
+- `adb shell am broadcast -n com.ev/.TestReceiver --es say "'open the calculator'"` types a command through the same path as speech, skipping pause detection.
+- Other extras in `app/src/debug/java/com/ev/TestReceiver.kt`: `--es look` (writes `screen.txt` in app external files), `--es lines "A ;; B"` (script), `--es note "Anna|Are you coming?"`, `--es model <name>` (must be in `Config.MODELS`), `--es drop <prefix>`, `--es apps`, `--es teach`, `--es fresh`, `--es mic`, `--es macro <keyword>` (runs a saved keyword macro), `--es fire <id>` (triggers a schedule); boolean flags (`dry`, `always`, `oldWay`, `speak`, `maybe`) need `--ez` (e.g. `--ez dry true`), since the receiver checks `hasExtra` and reads `getBooleanExtra`.
 - Useful logcat tags: `EVHeard`, `EV`, `EVMic`.
 
 ## Architecture and quirks

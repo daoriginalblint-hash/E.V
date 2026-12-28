@@ -2,7 +2,7 @@
 
 E.V is an Android voice agent. You speak a command, and the app either runs it on the phone or reads the current screen and lets Google Gemini decide which buttons to press, with E.V performing the taps, swipes, and typing through an accessibility service.
 
-Package: `com.forkedlab.ev` · Android 11+ (minSdk 30, targetSdk 35) · Kotlin, no third-party runtime libraries.
+Package: `com.ev` · Android 11+ (minSdk 30, targetSdk 35) · Kotlin, no third-party runtime libraries.
 
 ## Features
 
@@ -57,7 +57,7 @@ adb install app/build/outputs/apk/demo/app-demo.apk
 Demo/debug builds accept typed commands over adb:
 
 ```sh
-adb shell am broadcast -n com.forkedlab.ev/.TestReceiver --es say "'open the calculator'"
+adb shell am broadcast -n com.ev/.TestReceiver --es say "'open the calculator'"
 ```
 
 ## Privacy and safety

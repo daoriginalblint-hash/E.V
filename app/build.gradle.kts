@@ -4,10 +4,10 @@ plugins {
 }
 android {
     buildFeatures { buildConfig = true }
-    namespace = "com.forkedlab.ev"
+    namespace = "com.ev"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.forkedlab.ev"
+        applicationId = "com.ev"
         minSdk = 30
         targetSdk = 35
         versionCode = 1
