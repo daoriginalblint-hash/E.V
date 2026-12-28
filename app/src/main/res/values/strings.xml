@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">E.V</string>
+    <string name="service_description">Reads the screen and taps for you when you ask it to by voice. The screen text, and a screenshot when needed, are sent to Google Gemini while a command is running. Apps on your blocklist are never read or touched.</string>
+</resources>
