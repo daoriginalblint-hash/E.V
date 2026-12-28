@@ -1,6 +1,6 @@
 # E.V
 
-E.V is an Android voice agent. You speak a command, and the app either runs it on the phone or reads the current screen and lets Google Gemini decide which buttons to press, with E.V performing the taps, swipes, and typing through an accessibility service.
+E.V is an Android voice agent. You speak a command, and the phone does it for you.
 
 Package: `com.ev` · Android 11+ (minSdk 30, targetSdk 35) · Kotlin, no third-party runtime libraries.
 
