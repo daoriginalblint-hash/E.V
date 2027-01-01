@@ -58,7 +58,10 @@ class Phone(private val s: AccessibilityService, private val overlay: Overlay) {
     }
 
     /** Moves the slider in the quick panel, like a finger would, so it needs no extra permission. */
-    private val closePanel = Runnable { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); closedAt = SystemClock.uptimeMillis() }
+    private val closePanel = Runnable {
+        s.performGlobalAction(if (android.os.Build.VERSION.SDK_INT >= 31) AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE else AccessibilityService.GLOBAL_ACTION_BACK)
+        closedAt = SystemClock.uptimeMillis()
+    }
     @Volatile private var closedAt = 0L
     private fun bright(to: String): Result {
         ui.removeCallbacks(closePanel)
@@ -78,7 +81,8 @@ class Phone(private val s: AccessibilityService, private val overlay: Overlay) {
         return Result(ok, if (ok) "" else "I could not reach the brightness")
     }
     private fun slider(n: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        if (n.rangeInfo != null && n.isVisibleToUser && Regex("bright", RegexOption.IGNORE_CASE).containsMatchIn("${n.contentDescription} ${n.viewIdResourceName} ${n.stateDescription}")) return n
+        val state = if (android.os.Build.VERSION.SDK_INT >= 30) n.stateDescription else ""
+        if (n.rangeInfo != null && n.isVisibleToUser && Regex("bright", RegexOption.IGNORE_CASE).containsMatchIn("${n.contentDescription} ${n.viewIdResourceName} $state")) return n
         for (i in 0 until n.childCount) n.getChild(i)?.let(::slider)?.let { return it }
         return null
     }
@@ -110,12 +114,14 @@ class Phone(private val s: AccessibilityService, private val overlay: Overlay) {
             if (id != null && runCatching { cameras.setTorchMode(id, on) }.isSuccess) Result(true) else Result(false, "The camera is using the light")
         }
         "SCREENSHOT" -> {
+            if (android.os.Build.VERSION.SDK_INT < 28) return Result(false, "Screenshots need Android 9 or newer")
             overlay.visible(false); Thread.sleep(120)
             val ok = s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
             ui.postDelayed({ overlay.visible(true) }, 900)
             Result(ok)
         }
-        "LOCK" -> Result(s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN))
+        "LOCK" -> if (android.os.Build.VERSION.SDK_INT >= 28) Result(s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN))
+            else Result(false, "Locking needs Android 9 or newer")
         "UNLOCK" -> Result(start(Intent(s, TalkActivity::class.java).putExtra("unlock", true)))
         "QUICKSETTINGS" -> Result(s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS))
         "INBOX" -> inbox()

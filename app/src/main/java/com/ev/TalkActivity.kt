@@ -13,7 +13,12 @@ import android.service.quicksettings.TileService
 class TalkActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        setShowWhenLocked(true); setTurnScreenOn(true)
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true); setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
         val talk = !intent.getBooleanExtra("unlock", false)
         val k = getSystemService(KeyguardManager::class.java)
         if (!k.isKeyguardLocked) { if (talk) AgentService.me?.togglePill(); finish(); return }

@@ -24,14 +24,49 @@ class Hands(private val s: AccessibilityService, private val overlay: Overlay, p
         return play(listOf(Path().apply { moveTo(x.toFloat(), y.toFloat()) } to if (long) 650L else 45L))
     }
 
-    /** Presses the button itself instead of the spot it was seen at, so a page that is still sliding in can't make us hit its neighbour. */
-    fun press(x: Int, y: Int, n: AccessibilityNodeInfo?): Boolean {
+    /** Double tap / double click at (x, y) within Android's double-tap window. */
+    fun doubleTap(x: Int, y: Int): Boolean {
         Guard.check()
-        if (n == null || !n.isClickable || !n.refresh()) return false
+        overlay.fly(x, y, press = true)
+        val p1 = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+        val p2 = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+        return play(listOf(p1 to 45L, p2 to 45L), gap = 75L)
+    }
+
+    /** Presses the button itself instead of the spot it was seen at, so a page that is still sliding in can't make us hit its neighbour. */
+    fun press(x: Int, y: Int, n: AccessibilityNodeInfo?, long: Boolean = false): Boolean {
+        Guard.check()
+        if (n == null || !n.refresh()) return false
+        if (long && !n.isLongClickable) return false
+        if (!long && !n.isClickable) return false
         overlay.fly(x, y, press = true)
         watch.action()
         busyUntil = SystemClock.uptimeMillis() + 400
-        return n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        return n.performAction(if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    /** Press-and-hold at (fromX, fromY), drag to (toX, toY), and release as a single continuous gesture. */
+    fun drag(fromX: Int, fromY: Int, toX: Int, toY: Int, holdMs: Long = 500L, moveMs: Long = 450L): Boolean {
+        Guard.check()
+        val hold = holdMs.coerceAtLeast(0L)
+        val move = moveMs.coerceIn(100L, 4000L)
+        val movePath = Path().apply {
+            moveTo(fromX.toFloat(), fromY.toFloat())
+            lineTo(toX.toFloat(), toY.toFloat())
+        }
+        overlay.fly(fromX, fromY, press = true)
+        overlay.trail(movePath, hold + move)
+        val g = GestureDescription.Builder()
+        if (hold > 0L) {
+            val holdPath = Path().apply { moveTo(fromX.toFloat(), fromY.toFloat()) }
+            val start = GestureDescription.StrokeDescription(holdPath, 0L, hold, true)
+            g.addStroke(start)
+            val cont = start.continueStroke(movePath, hold, move, false)
+            g.addStroke(cont)
+        } else {
+            g.addStroke(GestureDescription.StrokeDescription(movePath, 0L, move))
+        }
+        return dispatch(g.build(), hold + move)
     }
 
     fun swipe(d: Dir, sc: Screen, fast: Boolean): Boolean {
@@ -93,7 +128,14 @@ class Hands(private val s: AccessibilityService, private val overlay: Overlay, p
         })
     }
 
-    fun enter(n: AccessibilityNodeInfo): Boolean { Guard.check(); watch.action(); return n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id) }
+    fun enter(n: AccessibilityNodeInfo): Boolean {
+        Guard.check(); watch.action()
+        return if (android.os.Build.VERSION.SDK_INT >= 30) {
+            n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+        } else {
+            false
+        }
+    }
 
     fun global(what: String): Boolean {
         Guard.check()
@@ -106,19 +148,24 @@ class Hands(private val s: AccessibilityService, private val overlay: Overlay, p
         })
     }
 
-    private fun play(strokes: List<Pair<Path, Long>>): Boolean {
+    private fun play(strokes: List<Pair<Path, Long>>, gap: Long = 30L): Boolean {
         Guard.check()
         val g = GestureDescription.Builder()
         var at = 0L
-        for ((p, ms) in strokes) { g.addStroke(GestureDescription.StrokeDescription(p, at, ms)); at += ms + 30 }
+        for ((p, ms) in strokes) { g.addStroke(GestureDescription.StrokeDescription(p, at, ms)); at += ms + gap }
+        return dispatch(g.build(), at)
+    }
+
+    private fun dispatch(gesture: GestureDescription, totalMs: Long): Boolean {
+        Guard.check()
         val done = CountDownLatch(1); var ok = false
-        busyUntil = SystemClock.uptimeMillis() + at + 400
+        busyUntil = SystemClock.uptimeMillis() + totalMs + 400
         watch.action()
-        val sent = s.dispatchGesture(g.build(), object : AccessibilityService.GestureResultCallback() {
+        val sent = s.dispatchGesture(gesture, object : AccessibilityService.GestureResultCallback() {
             override fun onCompleted(d: GestureDescription?) { ok = true; done.countDown() }
             override fun onCancelled(d: GestureDescription?) { done.countDown() }
         }, null)
-        if (sent) done.await(at + 1500, TimeUnit.MILLISECONDS)
+        if (sent) done.await(totalMs + 1500, TimeUnit.MILLISECONDS)
         busyUntil = SystemClock.uptimeMillis() + 250
         return sent && ok
     }

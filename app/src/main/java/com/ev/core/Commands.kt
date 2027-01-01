@@ -66,6 +66,10 @@ object Commands {
         Rule("pause(?: the| it)?(?: music| song| video)?|stop the (?:music|song|video)", act = phone("PAUSE")),
         Rule("(?:play )?(?:the )?next (?:song|track)|skip(?: this)?(?: song| track)?", act = phone("NEXTTRACK")),
         Rule("(?:play )?(?:the )?previous (?:song|track)", act = phone("PREVTRACK")),
+        // Gestures
+        Rule("(?:double tap|double click)(?: on)? (.+)", true) { Act.Script(listOf("DOUBLE \"${it[0]}\"")) },
+        Rule("(?:long press|long hold|press and hold|hold)(?: on| down)? (.+)", true) { Act.Script(listOf("HOLD \"${it[0]}\"")) },
+        Rule("(?:drag|move)(?: and drop)? (.+?) (?:to|onto|into|on top of) (.+)", true) { Act.Script(listOf("DRAG \"${it[0]}\" | \"${it[1]}\"")) },
         // Camera
         Rule("take (?:a |another |one more )?(?:photo|picture|pic)(?: of (?:this|that|it))?", true, lines("OPEN Camera", "TAP \"Take picture\"")),
         // Other

@@ -15,7 +15,8 @@ sealed interface On {
 
 /** One line from Claude = one action. Short lines mean the first tap leaves while the rest is still being written. */
 sealed interface Act {
-    data class Tap(val on: On, val long: Boolean = false) : Act
+    data class Tap(val on: On, val long: Boolean = false, val double: Boolean = false) : Act
+    data class Drag(val from: On, val to: On) : Act
     data class Type(val on: On?, val text: String) : Act
     data object Enter : Act
     /** [on] is a list on the screen, [times] how many screens to move. */
@@ -52,6 +53,18 @@ object Protocol {
             "TAP" -> target(rest)?.let { Act.Tap(it) }
             "PICK" -> rest.trim('"').takeIf { it.isNotBlank() }?.let { Act.Tap(On.Label(it, pick = true)) }
             "HOLD" -> target(rest)?.let { Act.Tap(it, long = true) }
+            "DOUBLE" -> target(rest)?.let { Act.Tap(it, double = true) }
+            "DRAG" -> {
+                val cut = rest.indexOf('|')
+                if (cut >= 0) {
+                    val a = target(rest.substring(0, cut).trim())
+                    val b = target(rest.substring(cut + 1).trim())
+                    if (a != null && b != null) Act.Drag(a, b) else null
+                } else {
+                    val pts = xy.findAll(rest).map { On.Point(it.groupValues[1].toInt(), it.groupValues[2].toInt()) }.toList()
+                    if (pts.size == 2) Act.Drag(pts[0], pts[1]) else null
+                }
+            }
             "TYPE" -> {
                 val cut = rest.indexOf('|')
                 if (cut < 0) rest.takeIf { it.isNotEmpty() }?.let { Act.Type(null, unescape(it)) }

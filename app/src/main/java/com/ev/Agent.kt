@@ -273,7 +273,7 @@ class Agent(
     }
 
     private fun size(): Screen {
-        val b = s.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        val b = Compat.windowBounds(s)
         return Screen("", b.width(), b.height(), emptyList())
     }
 
@@ -437,7 +437,20 @@ class Agent(
                     val f = find(act.on)
                     gate(f.el); touched()
                     searched = false
-                    need(hands.press(f.x, f.y, f.el?.takeIf { it.clickable && !it.editable && !act.long }?.let(eyes::node)) || hands.tap(f.x, f.y, act.long), "the tap was interrupted")
+                    val ok = when {
+                        act.double -> hands.doubleTap(f.x, f.y)
+                        act.long -> hands.press(f.x, f.y, f.el?.takeIf { it.clickable }?.let(eyes::node), long = true) || hands.tap(f.x, f.y, long = true)
+                        else -> hands.press(f.x, f.y, f.el?.takeIf { it.clickable && !it.editable }?.let(eyes::node)) || hands.tap(f.x, f.y)
+                    }
+                    need(ok, if (act.double) "the double tap was interrupted" else if (act.long) "the long press was interrupted" else "the tap was interrupted")
+                    tappedSince = true
+                }
+                is Act.Drag -> {
+                    val src = find(act.from)
+                    val dst = find(act.to)
+                    gate(src.el); gate(dst.el); touched()
+                    searched = false
+                    need(hands.drag(src.x, src.y, dst.x, dst.y), "the drag was interrupted")
                     tappedSince = true
                 }
                 is Act.Type -> {
@@ -669,7 +682,11 @@ class Agent(
     }
 
     private fun human(a: Act) = when (a) {
-        is Act.Tap -> (a.on as? On.Label)?.let { (if (it.pick) "Choosing " else "Tapping ") + it.text } ?: (a.on as? On.Under)?.let { "Choosing in ${it.heading}" } ?: "Tapping"
+        is Act.Tap -> {
+            val verb = when { a.double -> "Double tapping"; a.long -> "Long pressing"; else -> "Tapping" }
+            (a.on as? On.Label)?.let { (if (it.pick) "Choosing " else "$verb ") + it.text } ?: (a.on as? On.Under)?.let { "Choosing in ${it.heading}" } ?: verb
+        }
+        is Act.Drag -> (a.from as? On.Label)?.let { "Dragging ${it.text}" } ?: "Dragging"
         is Act.Type -> "Typing"
         Act.Enter -> "Enter"
         is Act.Scroll -> "Scrolling"

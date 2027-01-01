@@ -165,6 +165,7 @@ object Schedule {
                     is On.Field, is On.Under -> l
                     else -> null
                 }
+                is Act.Drag -> l.takeIf { portable(a.from) && portable(a.to) }
                 is Act.Type -> l.takeIf { a.text.isNotBlank() && a.text != "<text>" }
                 is Act.Url -> l.takeIf { it.length < 120 }
                 is Act.Open, is Act.Global, is Act.Find, is Act.Swipe, is Act.Scroll, is Act.Phone, Act.Enter, Act.Look, is Act.Wait -> l
@@ -172,6 +173,12 @@ object Schedule {
             }
         }.distinct().take(12)
         return out.takeIf { it.isNotEmpty() }?.joinToString(" ;; ")
+    }
+
+    private fun portable(on: On) = when (on) {
+        is On.Label -> on.text.length <= 40
+        is On.Field, is On.Under -> true
+        else -> false
     }
 
     private fun deliveryLine(l: String): Boolean {

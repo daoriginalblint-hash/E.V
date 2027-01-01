@@ -10,6 +10,12 @@ class CoreTest {
 
     @Test fun parsesEveryAction() {
         assertEquals(Act.Tap(On.Id(12)), Protocol.parse("TAP 12"))
+        assertEquals(Act.Tap(On.Id(12), long = true), Protocol.parse("HOLD 12"))
+        assertEquals(Act.Tap(On.Id(12), double = true), Protocol.parse("DOUBLE 12"))
+        assertEquals(Act.Tap(On.Label("New chat"), double = true), Protocol.parse("DOUBLE \"New chat\""))
+        assertEquals(Act.Drag(On.Id(1), On.Id(2)), Protocol.parse("DRAG 1 | 2"))
+        assertEquals(Act.Drag(On.Label("Item"), On.Label("Trash")), Protocol.parse("DRAG \"Item\" | \"Trash\""))
+        assertEquals(Act.Drag(On.Point(10, 20), On.Point(300, 400)), Protocol.parse("DRAG 10,20 300,400"))
         assertEquals(Act.Tap(On.Label("New chat")), Protocol.parse("TAP \"New chat\""))
         assertEquals(Act.Tap(On.Point(300, 812)), Protocol.parse(" TAP 300,812 "))
         assertEquals(Act.Type(On.Id(4), "hi | there\nbye"), Protocol.parse("TYPE 4 | hi | there\\nbye"))
@@ -21,8 +27,17 @@ class CoreTest {
         assertEquals(Act.Done(""), Protocol.parse("DONE"))
     }
 
+    @Test fun parsesGestureVoiceCommands() {
+        assertEquals(Act.Script(listOf("DOUBLE \"settings\"")), Commands.parse("double tap settings")?.act)
+        assertEquals(Act.Script(listOf("DOUBLE \"photo\"")), Commands.parse("double click on photo")?.act)
+        assertEquals(Act.Script(listOf("HOLD \"icon\"")), Commands.parse("long hold icon")?.act)
+        assertEquals(Act.Script(listOf("HOLD \"message\"")), Commands.parse("press and hold message")?.act)
+        assertEquals(Act.Script(listOf("DRAG \"spotify\" | \"folder\"")), Commands.parse("drag and drop spotify onto folder")?.act)
+        assertEquals(Act.Script(listOf("DRAG \"notes\" | \"trash\"")), Commands.parse("drag notes to trash")?.act)
+    }
+
     @Test fun refusesJunk() {
-        for (s in listOf("", "Sure, I'll do that.", "TAP", "TAP the button", "URL file:///sdcard/x", "URL intent://a", "SWIPE sideways", "DRAW 1,2", "TYPE banana | x"))
+        for (s in listOf("", "Sure, I'll do that.", "TAP", "TAP the button", "DOUBLE", "DRAG 1", "DRAG 1 |", "DRAG 1,2", "URL file:///sdcard/x", "URL intent://a", "SWIPE sideways", "DRAW 1,2", "TYPE banana | x"))
             assertNull(s, Protocol.parse(s))
     }
 

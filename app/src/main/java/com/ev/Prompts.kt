@@ -10,7 +10,9 @@ TAP 300,812         press a spot, in the coordinates of the screen size you were
 TAP field 1         press the first text field of the page (field 2 the second), for fields without a label
 TAP 2 under "Stops"   press the second button or switch below that heading, for switches without a label
 PICK London         press the first suggestion or choice that begins with these words, never the text field itself
-HOLD 12             long press (also takes "label" or x,y)
+HOLD 12             long press and hold (also takes "label" or x,y)
+DOUBLE 12           double tap or double click (also takes "label" or x,y)
+DRAG 12 | 15        press, hold, drag and drop from the first thing to the second (also takes "label" or x,y)
 TYPE 12 | text      replace what is in field 12 with this text (also "label" or x,y)
 TYPE | text         same, in the field that is already open; \n makes a new line
 ENTER               the keyboard's search, go or enter key

@@ -65,7 +65,13 @@ class Overlay(
     private fun place(w: Int, h: Int, touch: Boolean) = LayoutParams(w, h, LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_NO_LIMITS or
             if (touch) LayoutParams.FLAG_NOT_TOUCH_MODAL or LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH else LayoutParams.FLAG_NOT_TOUCHABLE,
-        PixelFormat.TRANSLUCENT).apply { layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+        PixelFormat.TRANSLUCENT).apply {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else if (android.os.Build.VERSION.SDK_INT >= 28) {
+                layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
 
     fun show() {
         refreshTheme()
@@ -121,8 +127,8 @@ class Overlay(
 
     /** The phone was turned. The navigation buttons are at the side then, and the dot goes with them. */
     fun turned() { ui.post {
-        val bar = wm.maximumWindowMetrics.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars())
-        val b = wm.currentWindowMetrics.bounds; val side = maxOf(bar.left, bar.right)
+        val bar = Compat.navBarInsets(s)
+        val b = Compat.currentBounds(s); val side = maxOf(bar.left, bar.right)
         runCatching { wm.updateViewLayout(dot, (dot.layoutParams as LayoutParams).apply {
             if (sideways() && side > 0) {
                 gravity = Gravity.TOP or (if (bar.right > 0) Gravity.RIGHT else Gravity.LEFT); width = side.coerceIn(px(24), px(48)); height = px(44)
@@ -152,8 +158,8 @@ class Overlay(
     fun circle(r: Rect) { canvas.circle(RectF(r)); ui.post { low = r.bottom > canvas.height - navBar() - px(64); keepClear() } }
     fun clear() { canvas.clear(); ui.post { low = false } }
 
-    private fun statusBar() = wm.maximumWindowMetrics.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars()).top
-    private fun navBar() = wm.maximumWindowMetrics.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars()).bottom
+    private fun statusBar() = Compat.statusBarHeight(s)
+    private fun navBar() = Compat.navBarInsets(s).bottom
     private fun px(v: Int) = (v * dp).toInt()
     private fun label(size: Float, c: Int) = TextView(s).apply { textSize = size; setTextColor(c); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
         setShadowLayer(2f, 0f, 1f, 0xCC000000.toInt()) }

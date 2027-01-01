@@ -34,7 +34,7 @@ class Eyes(private val s: AccessibilityService) {
 
     private fun once(): Screen {
         Guard.check()
-        val m = s.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
+        val m = Compat.windowBounds(s)
         val els = ArrayList<El>(); val map = HashMap<Int, AccessibilityNodeInfo>()
         var app = "unknown"
         val wins = runCatching { s.windows }.getOrDefault(emptyList())
@@ -112,7 +112,7 @@ class Eyes(private val s: AccessibilityService) {
     fun spot(label: String, pick: Boolean, deep: Boolean = true): Spot {
         Guard.check()
         val q = Screen.norm(label); if (q.length < 3) return Spot(null, null)
-        val m = s.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
+        val m = Compat.windowBounds(s)
         var below: AccessibilityNodeInfo? = null; var almost: El? = null; var almostNode: AccessibilityNodeInfo? = null; var seen = 0
         fun go(n: AccessibilityNodeInfo, depth: Int): El? {
             if (depth > 70 || ++seen > 6000 || !deep && !n.isVisibleToUser) return null
@@ -234,7 +234,7 @@ class Eyes(private val s: AccessibilityService) {
             if (n.isClickable && Screen.norm((n.text?.takeIf { it.isNotBlank() } ?: n.contentDescription)?.toString().orEmpty()) == q) c += n
             for (i in 0 until n.childCount) go(n.getChild(i), d + 1) }
         go(s.rootInActiveWindow, 0)
-        val m = s.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
+        val m = Compat.windowBounds(s)
         for (n in c) { if (halted()) return null
             show(n); var left = 8
             while (left-- > 0) { Thread.sleep(30); if (!n.refresh() || !n.isVisibleToUser) continue
@@ -281,6 +281,7 @@ class Eyes(private val s: AccessibilityService) {
 
     /** A JPEG at exactly the size Gemini will look at. */
     fun photo(size: Pair<Int, Int>): String? {
+        if (Build.VERSION.SDK_INT < 30) return null
         Guard.check()
         val wait = 350 - (SystemClock.uptimeMillis() - lastShot)
         if (wait > 0) Thread.sleep(wait)
