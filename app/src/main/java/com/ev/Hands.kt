@@ -59,10 +59,15 @@ class Hands(private val s: AccessibilityService, private val overlay: Overlay, p
         val g = GestureDescription.Builder()
         if (hold > 0L) {
             val holdPath = Path().apply { moveTo(fromX.toFloat(), fromY.toFloat()) }
-            val start = GestureDescription.StrokeDescription(holdPath, 0L, hold, true)
-            g.addStroke(start)
-            val cont = start.continueStroke(movePath, hold, move, false)
-            g.addStroke(cont)
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                val start = GestureDescription.StrokeDescription(holdPath, 0L, hold, true)
+                g.addStroke(start)
+                g.addStroke(start.continueStroke(movePath, hold, move, false))
+            } else {
+                // API 24-25 has no continueStroke: a hold stroke followed by the move stroke at the same point.
+                g.addStroke(GestureDescription.StrokeDescription(holdPath, 0L, hold))
+                g.addStroke(GestureDescription.StrokeDescription(movePath, hold, move))
+            }
         } else {
             g.addStroke(GestureDescription.StrokeDescription(movePath, 0L, move))
         }

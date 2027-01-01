@@ -1,6 +1,6 @@
 # E.V
 
-Android voice agent, single `:app` Kotlin module (minSdk 30, compileSdk 35, AGP 8.7.3, Kotlin 2.0.21, Gradle 8.11.1). Built and currently developed entirely **on an Android device in Termux** (aarch64), using Android/Termux toolchain packages (`openjdk-17`, `aapt2`, `aapt`, `d8`, `aidl`, `apksigner`) and an Android SDK in `$HOME/android-sdk` — not on a desktop host. The Gradle project root is this folder (also reachable in Termux as `cd ~/ev`); all paths below are relative to it. No third-party runtime libraries (plain `HttpURLConnection` + `org.json`); JUnit 4 is the only test dependency.
+Android voice agent, single `:app` Kotlin module (minSdk 24, compileSdk 35, AGP 8.7.3, Kotlin 2.0.21, Gradle 8.11.1). Built and currently developed entirely **on an Android device in Termux** (aarch64), using Android/Termux toolchain packages (`openjdk-17`, `aapt2`, `aapt`, `d8`, `aidl`, `apksigner`) and an Android SDK in `$HOME/android-sdk` — not on a desktop host. The Gradle project root is this folder (also reachable in Termux as `cd ~/ev`); all paths below are relative to it. No third-party runtime libraries (plain `HttpURLConnection` + `org.json`); JUnit 4 is the only test dependency.
 
 ## Layout
 - `AGENTS.md`, `README.md`, `TERMUX_BUILD.md`, `gradlew`, `app/` — one flat Gradle project root; no nested project folder.

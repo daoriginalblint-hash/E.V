@@ -2,7 +2,7 @@
 
 E.V is an Android voice agent. You speak a command, and the phone does it for you.
 
-Package: `com.ev` · Android 8.0+ (minSdk 26, targetSdk 35) · Kotlin, no third-party runtime libraries.
+Package: `com.ev` · Android 7.0+ (minSdk 24, targetSdk 35) · Kotlin, no third-party runtime libraries.
 
 ## Quick Start
 

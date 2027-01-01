@@ -4,15 +4,15 @@ import com.ev.core.Job
 import com.ev.core.Schedule
 import org.junit.Assert.*
 import org.junit.Test
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import java.util.Calendar
+import java.util.GregorianCalendar
+import java.util.TimeZone
 
 class ScheduleTest {
-    private val utc = ZoneId.of("UTC")
-    private val now = ZonedDateTime.of(2026, 12, 26, 10, 0, 0, 0, utc).toInstant().toEpochMilli() // Saturday
-
+    private val utc = TimeZone.getTimeZone("UTC")
     private fun at(y: Int, m: Int, d: Int, h: Int, min: Int) =
-        ZonedDateTime.of(y, m, d, h, min, 0, 0, utc).toInstant().toEpochMilli()
+        GregorianCalendar(utc).apply { set(y, m - 1, d, h, min, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+    private val now = at(2026, 12, 26, 10, 0) // Saturday
 
     @Test fun parsesRecurringPhrases() {
         val daily = Schedule.parse("every day at 8 check the weather", now, utc)!!

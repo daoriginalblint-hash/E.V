@@ -6,10 +6,18 @@ import android.graphics.Rect
 import android.os.Build
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
 
-/** Small API-level helpers so E.V runs cleanly on Android 8.0+ (including Samsung Galaxy S9+ on Android 8–10). */
+/** Small API-level helpers so E.V runs cleanly on Android 7.0+ (API 24 and up). */
 object Compat {
     data class BarInsets(val left: Int, val bottom: Int, val right: Int)
+
+    /** hintText and isShowingHintText arrived in API 26; older devices only have contentDescription. */
+    fun hintText(n: AccessibilityNodeInfo): CharSequence? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) n.hintText else null
+
+    fun showingHintText(n: AccessibilityNodeInfo): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) n.isShowingHintText else false
 
     fun windowBounds(ctx: Context): Rect {
         val wm = ctx.getSystemService(WindowManager::class.java)

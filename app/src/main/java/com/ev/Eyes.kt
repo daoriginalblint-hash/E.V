@@ -58,8 +58,8 @@ class Eyes(private val s: AccessibilityService) {
         val r = Rect().also(n::getBoundsInScreen)
         val inside = r.intersect(full) && r.width() > 4 && r.height() > 4
         val press = n.isClickable || n.isLongClickable || n.isCheckable
-        val hint = if (n.isEditable) (n.hintText ?: n.contentDescription)?.toString()?.trim().orEmpty() else ""
-        val own = (n.text?.takeIf { it.isNotBlank() && !(n.isEditable && n.isShowingHintText) } ?: n.contentDescription.takeIf { !n.isEditable })?.toString().orEmpty()
+        val hint = if (n.isEditable) (Compat.hintText(n) ?: n.contentDescription)?.toString()?.trim().orEmpty() else ""
+        val own = (n.text?.takeIf { it.isNotBlank() && !(n.isEditable && Compat.showingHintText(n)) } ?: n.contentDescription.takeIf { !n.isEditable })?.toString().orEmpty()
         var known = said
         // Words that already named the row around them are not listed a second time.
         val repeat = !press && !n.isEditable && !n.isScrollable && own.isNotBlank() && said.contains(own.take(60))
@@ -118,7 +118,7 @@ class Eyes(private val s: AccessibilityService) {
             if (depth > 70 || ++seen > 6000 || !deep && !n.isVisibleToUser) return null
             if (!n.isPassword && (n.isClickable || n.isEditable)) {
                 val edit = n.isEditable
-                val t = (if (edit) n.hintText ?: n.contentDescription else n.text?.takeIf { it.isNotBlank() } ?: n.contentDescription)?.toString().orEmpty()
+                val t = (if (edit) Compat.hintText(n) ?: n.contentDescription else n.text?.takeIf { it.isNotBlank() } ?: n.contentDescription)?.toString().orEmpty()
                 val w = Screen.norm(t); val same = w == q; val begins = !edit && " $w ".startsWith(" $q ")
                 if (same && !(pick && edit) || begins) {
                     val r = Rect().also(n::getBoundsInScreen)

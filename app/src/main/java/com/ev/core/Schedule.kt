@@ -1,10 +1,23 @@
 package com.ev.core
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import java.util.Calendar
+import java.util.TimeZone
+
+/** Local calendar helpers: java.time needs API 26, while Calendar works on Android 7.0+ (API 24). */
+private fun calendar(epoch: Long, zone: TimeZone): Calendar = Calendar.getInstance(zone).apply { timeInMillis = epoch }
+private fun isoDay(c: Calendar): Int {
+    val d = c.get(Calendar.DAY_OF_WEEK)
+    return if (d == Calendar.SUNDAY) 7 else d - 1
+}
+private fun atTime(base: Calendar, addDays: Int, hour: Int, minute: Int): Long {
+    val c = base.clone() as Calendar
+    c.add(Calendar.DATE, addDays)
+    c.set(Calendar.HOUR_OF_DAY, hour)
+    c.set(Calendar.MINUTE, minute)
+    c.set(Calendar.SECOND, 0)
+    c.set(Calendar.MILLISECOND, 0)
+    return c.timeInMillis
+}
 
 /** A timed job. [at] > 0 means one-time; otherwise [days] (ISO 1=Mon..7=Sun, empty = daily) repeats at [hour]:[minute]. */
 data class Job(
@@ -14,13 +27,14 @@ data class Job(
 ) {
     val recurring get() = at == 0L
 
-    fun next(now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): Long {
+    fun next(now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): Long {
         if (!recurring) return at
-        val local = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), zone)
+        val local = calendar(now, zone)
         for (d in 0..7) {
-            val date = local.toLocalDate().plusDays(d.toLong())
-            if (days.isNotEmpty() && date.dayOfWeek.value !in days) continue
-            val t = ZonedDateTime.of(date, LocalTime.of(hour, minute), zone).toInstant().toEpochMilli()
+            val c = local.clone() as Calendar
+            c.add(Calendar.DATE, d)
+            if (days.isNotEmpty() && isoDay(c) !in days) continue
+            val t = atTime(c, 0, hour, minute)
             if (t > now) return t
         }
         return now + 86_400_000L
@@ -65,11 +79,11 @@ object Schedule {
     private val screenLine = Regex("^\\d+ (\\w+) \"([^\"]+)\"")
 
     /** Parses "every day at 8 check the weather", "at 5 pm send me the news", "in 10 minutes ...". */
-    fun parse(raw: String, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): Job? {
+    fun parse(raw: String, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): Job? {
         var t = Commands.plain(raw)
         if (t.isEmpty() || Regex("^(?:set (?:an? )?(?:alarm|timer)|wake me(?: up)? at) ").containsMatchIn(t)) return null
         t = lead.replaceFirst(t, "")
-        val zoneNow = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), zone)
+        val zoneNow = calendar(now, zone)
         val recurringDays: Set<Int>
         val rest: String
         var recurring = false
@@ -110,16 +124,15 @@ object Schedule {
                 task = whenText.substring(tm.range.last + 1).trim()
                 if (task.isEmpty()) return null
                 val dayWord = if (at != null) at.groupValues[1] else onDay!!.groupValues[1]
-                var date = zoneNow.toLocalDate()
-                if (dayWord == "tomorrow") date = date.plusDays(1)
+                var add = 0
+                if (dayWord == "tomorrow") add = 1
                 else if (dayWord.isNotEmpty()) {
                     val w = weekdays[dayWord]!!
-                    var add = (w - date.dayOfWeek.value + 7) % 7
-                    if (add == 0 && !LocalTime.of(hm.first, hm.second).isAfter(zoneNow.toLocalTime())) add = 7
-                    date = date.plusDays(add.toLong())
+                    add = (w - isoDay(zoneNow) + 7) % 7
+                    if (add == 0 && atTime(zoneNow, 0, hm.first, hm.second) <= now) add = 7
                 }
-                var trigger = ZonedDateTime.of(date, LocalTime.of(hm.first, hm.second), zone).toInstant().toEpochMilli()
-                if (trigger <= now) trigger = ZonedDateTime.of(date.plusDays(1), LocalTime.of(hm.first, hm.second), zone).toInstant().toEpochMilli()
+                var trigger = atTime(zoneNow, add, hm.first, hm.second)
+                if (trigger <= now) trigger = atTime(zoneNow, add + 1, hm.first, hm.second)
                 oneTime = trigger
             }
             recurring -> {

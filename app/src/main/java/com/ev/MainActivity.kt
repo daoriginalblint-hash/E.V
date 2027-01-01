@@ -91,8 +91,17 @@ class MainActivity : Activity() {
         window.statusBarColor = c.bg
         window.navigationBarColor = c.bg
         window.decorView.setBackgroundColor(c.bg)
-        val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        window.insetsController?.setSystemBarsAppearance(if (c.dark) 0 else mask, mask)
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (c.dark) 0 else mask, mask)
+        } else {
+            var flags = 0
+            if (!c.dark) {
+                flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                if (android.os.Build.VERSION.SDK_INT >= 26) flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            }
+            window.decorView.systemUiVisibility = flags
+        }
     }
 
     private fun build() {
@@ -384,7 +393,7 @@ class MainActivity : Activity() {
         background = rounded(c.field, 12 * dp, px(1), c.outline)
         setPadding(px(14), px(12), px(14), px(12))
         inputType = InputType.TYPE_CLASS_TEXT or if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        if (secret) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        if (secret && android.os.Build.VERSION.SDK_INT >= 26) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         item(this)
     }
     private fun makeActionButton(text: String, primary: Boolean = true, go: () -> Unit) = Button(this).apply {
