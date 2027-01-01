@@ -4,6 +4,38 @@ E.V is an Android voice agent. You speak a command, and the phone does it for yo
 
 Package: `com.ev` · Android 8.0+ (minSdk 26, targetSdk 35) · Kotlin, no third-party runtime libraries.
 
+## Quick Start
+
+> **Compatibility note:** These steps are written for **modern and semi-modern phones** (tested on Samsung/Android devices). **Older phones are untested** — the menus may look a little different, or you may not see the "Restricted setting" prompt at all.
+
+### 1. Temporarily turn off Play Protect so Android lets you install E.V
+Because E.V is a sideloaded app signed with a debug key (and asks for screen-control permissions), Google Play Protect will usually block it.
+
+1. Open the **Google Play Store**.
+2. Tap your **profile picture** in the top-right corner.
+3. Tap **Play Protect**, then tap the **gear icon** (⚙️) in the top-right corner.
+4. Turn **off** *Scan apps with Play Protect*.
+5. Download and install the APK from the [latest release](https://github.com/daoriginalblint-hash/E.V/releases/latest).
+
+*(Only do this for APKs you built yourself or downloaded from this repo. You can turn Play Protect back on once everything is set up.)*
+
+### 2. Turn on Accessibility (yes, there's a slightly silly detour)
+E.V needs Accessibility permission so it can read the screen and tap things for you.
+
+1. Open **E.V** and tap the **Enable** button for Accessibility — it will jump straight to your phone's Accessibility settings page.
+2. **Don't skip this step!** Try turning E.V on right there by tapping the **grayed-out E.V icon** *without* going to Apps first.
+   - Android will block it and pop up a message saying it is a **"Restricted setting"**.
+   - *(Yes, this is annoying — thank Samsung/Android's extra security! Tapping it once is required to make the unlock option appear in the next step.)*
+3. Now open **Settings → Apps → E.V**.
+4. Tap the **three dots (⋮)** in the top-right corner.
+5. Tap **Allow restricted settings** (enter your PIN or fingerprint if asked).
+6. Head back to **Settings → Accessibility → Installed apps → E.V** and switch it **on**.
+
+### 3. Finish up
+- Allow **microphone** access (and **notification access** if you want messages read aloud).
+- Paste your **Gemini API key** in E.V and save it.
+- Tap the E.V dot and start talking!
+
 ## Features
 
 - **Local commands** — volume, brightness, flashlight, screenshot, timer, alarm, lock, scroll, back, home, and opening apps run on the phone without a model call.
