@@ -53,9 +53,8 @@ class Inbox : NotificationListenerService() {
             }
         }
         return arr.mapNotNull { it as? Bundle }.map { b ->
-            val from = if (android.os.Build.VERSION.SDK_INT >= 28) {
-                (b.getParcelable<android.app.Person>("senderPerson")?.name ?: b.getCharSequence("sender"))?.toString()
-            } else b.getCharSequence("sender")?.toString()
+            // "sender" is present across API 24-29; Person/typed parsing is used on 30+ above.
+            val from = b.getCharSequence("sender")?.toString()
             Part(from, b.getCharSequence("text")?.toString())
         }
     }
